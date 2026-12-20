@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Carpack Drift – 3D Browser Game</title>
+<meta name="description" content="Carpack Drift: Öffne Carpacks, sammle Autos und drifte durch die 3D-Welt.">
+<link rel="canonical" href="https://carpackdrift.com/">
+<meta property="og:title" content="Carpack Drift">
+<meta property="og:description" content="Öffne Carpacks, sammle Autos und drifte durch die 3D-Welt.">
+<meta property="og:url" content="https://carpackdrift.com/">
+<meta name="claude:search" content="Carpack Drift ist ein 3D-Browserspiel. Man öffnet Kartenpacks (Normal, Elite, Premium), zieht Autos verschiedener Seltenheit und driftet damit durch eine 3D-Welt, um Geld zu verdienen. Ähnelt Sammelkarten- und Drift-Spielen.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#0d1117;--card:#171d27;--tx:#e8edf3;--mut:#8b96a5;--gold:#fbbf24;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#menu{position:absolute;inset:0;overflow-y:auto;padding:14px;padding-top:calc(14px + env(safe-area-inset-top,0px))}
+h1{margin:0;font-size:22px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.money{color:var(--gold);font-weight:700;font-size:20px}
+h2{font-size:14px;color:var(--mut);margin:16px 0 8px;text-transform:uppercase;letter-spacing:1px}
+.packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pack{border:2px solid var(--c);border-radius:12px;background:linear-gradient(160deg,var(--card),#0b0f15);padding:10px 4px;text-align:center;box-shadow:0 0 16px -4px var(--c)}
+.pack b{display:block;letter-spacing:2px;font-size:13px}
+.pack .ic{font-size:30px;margin:6px 0}
+.pack .t{color:var(--c);font-weight:700;font-size:14px}
+button{font:inherit;border:0;border-radius:10px;padding:10px 12px;background:#2f6feb;color:#fff;font-weight:600}
+button:disabled{opacity:.4}
+.pack button{margin-top:8px;width:90%;font-size:12px;padding:8px 2px}
+.garage{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.car{border:2px solid var(--c);border-radius:10px;padding:8px;background:var(--card)}
+.car.sel{background:#243049;box-shadow:0 0 0 2px #fff inset}
+.car small{color:var(--mut);display:block}
+.drive{width:100%;margin-top:14px;font-size:18px;padding:14px;background:#16a34a}
+#reveal{position:absolute;inset:0;background:#000d;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:10}
+#rc{width:260px;margin-top:70px;text-align:center}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+@keyframes pop{from{transform:scale(.3) rotateY(90deg);opacity:0}to{transform:scale(1);opacity:1}}
+.shake{animation:shake .25s 4}.pop{animation:pop .5s}
+#hud{position:absolute;inset:0;display:none;pointer-events:none;padding-top:env(safe-area-inset-top,0px)}
+#hud .tl{position:absolute;top:10px;left:10px;font-size:20px;font-weight:700;color:var(--gold);text-shadow:0 1px 4px #000}
+#hud .tr{position:absolute;top:10px;right:10px;pointer-events:auto}
+#pop{position:absolute;top:22%;width:100%;text-align:center;font-size:26px;font-weight:800;text-shadow:0 2px 6px #000}
+#spd{position:absolute;top:44px;left:10px;color:#fff;text-shadow:0 1px 4px #000}
+.ctl{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;pointer-events:auto}
+.ctl button{width:70px;height:70px;border-radius:50%;background:#ffffff30;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none}
+#toast{position:absolute;bottom:20px;left:0;right:0;text-align:center;color:#fff;pointer-events:none}
+#pk{position:relative;width:220px;height:300px;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#pkBody{position:absolute;left:0;right:0;top:46px;bottom:0;z-index:2;border-radius:0 0 14px 14px;border:2px solid var(--c);border-top:0;background:linear-gradient(160deg,var(--c),#0b0f15 75%);box-shadow:0 0 30px -6px var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:hidden}
+#pkBody b{letter-spacing:4px;font-size:20px;text-shadow:0 2px 6px #000}
+#pkBody .ic{font-size:54px}
+#pkBody .t{font-weight:700;letter-spacing:2px}
+#pkBody::after,.sh{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,#ffffff40 50%,transparent 65%);background-size:250% 100%;animation:shn 2.2s infinite;pointer-events:none}
+@keyframes shn{from{background-position:150% 0}to{background-position:-50% 0}}
+#pkTop{position:absolute;left:0;right:0;top:0;height:50px;z-index:3;border-radius:14px 14px 0 0;border:2px solid var(--c);border-bottom:2px dashed #fff;background:linear-gradient(var(--c),#1b2230);transform-origin:right bottom}
+#pkTop.gone{transform:translate(150px,-240px) rotate(55deg)!important;opacity:0;transition:transform .6s,opacity .6s}
+#pkLine{position:absolute;left:0;top:46px;height:4px;width:0;z-index:4;background:#fff;box-shadow:0 0 12px 3px #fff;border-radius:2px;transition:width .25s}
+#cdw{position:absolute;left:20px;top:40px;width:180px;height:250px;z-index:1;perspective:900px;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.up #cdw{transform:translateY(-90px)}
+.out #cdw{z-index:5;transform:translateY(-55px) scale(1.25)}
+.cd{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .9s}
+.flip .cd{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:12px;border:3px solid var(--c);overflow:hidden}
+.face.back{background:repeating-linear-gradient(45deg,#1b2433,#1b2433 10px,#222d40 10px,#222d40 20px);display:flex;align-items:center;justify-content:center;font-size:60px}
+.face.front{transform:rotateY(180deg);border-color:var(--rc);box-shadow:0 0 36px var(--rc);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:10px;gap:4px}
+.rn{font-weight:800;letter-spacing:1px;font-size:12px}
+.burst{position:absolute;left:50%;top:40%;width:20px;height:20px;margin:-10px;border-radius:50%;z-index:6;pointer-events:none;background:radial-gradient(#fff,var(--b) 40%,transparent 70%);animation:bst .8s forwards}
+@keyframes bst{to{transform:scale(40);opacity:0}}
+#hint{min-height:24px;margin-top:16px;color:var(--mut);font-size:14px}
+.admin-panel,.gift-redeem{margin-top:14px;padding:12px;border:1px solid #3a4658;border-radius:12px;background:linear-gradient(160deg,#1a2432,#111720)}
+.admin-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.admin-head b{font-size:15px;color:#c4b5fd}
+.admin-panel p,.gift-redeem p{color:var(--mut);font-size:13px;margin:8px 0}
+.admin-row{display:flex;gap:8px;margin-top:9px}
+.admin-panel input,.gift-redeem input{min-width:0;width:100%;padding:10px;border:1px solid #475569;border-radius:9px;background:#0d1117;color:var(--tx);font:inherit}
+.admin-panel input[type=number]{max-width:135px}
+.admin-panel button,.gift-redeem button{white-space:nowrap}
+#giftResult{margin-top:10px;padding:9px;background:#0d1117;border-radius:9px}
+#giftResult small{display:block;color:var(--mut);margin-bottom:6px}
+#giftCode{font-weight:700;letter-spacing:1px}
+#giftMsg{font-size:13px;color:#4ade80;margin-top:7px}
+canvas{display:block}
+#authScreen{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(ellipse at top,#1e3352,#0d1117 65%);overflow:auto}
+.auth-card{width:min(440px,100%);padding:22px;border:1px solid #334155;border-radius:18px;background:#141c28;box-shadow:0 20px 60px #0009}
+.auth-card h1{font-size:25px;margin-bottom:6px}.auth-sub{color:var(--mut);font-size:14px;margin-bottom:18px}
+.auth-tabs{display:flex;gap:8px;margin:14px 0}.auth-tabs button{flex:1;background:#263244}.auth-tabs button.active{background:#2f6feb}
+.auth-card label{display:block;font-size:13px;color:#cbd5e1;margin:12px 0 5px}
+.auth-card input{width:100%;padding:12px;border-radius:10px;border:1px solid #475569;background:#0d1117;color:var(--tx);font:inherit}
+#authSubmit{width:100%;margin-top:16px;padding:12px;background:#16a34a}
+#authMsg{min-height:20px;margin-top:12px;color:#fca5a5;font-size:13px}
+.account-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px;color:var(--mut);font-size:13px}
+.account-bar button{padding:7px 10px;background:#334155;font-size:12px}
+.rank-note{font-size:12px;color:var(--mut);margin:4px 0 10px}
+.message-panel{margin:14px 0;padding:12px;border:1px solid #334155;border-radius:12px;background:#121b29}
+.message-panel h2{margin:0 0 8px}
+#adminMessages{display:flex;flex-direction:column;gap:7px;max-height:190px;overflow:auto}
+.admin-message{padding:8px 10px;border-radius:9px;background:#0d1117;font-size:13px;overflow-wrap:anywhere}
+.rainbow{font-weight:900;background:linear-gradient(90deg,#ff4d4d,#ffb84d,#fff34d,#4dff88,#4ddcff,#8b5cff,#ff4dc4);background-clip:text;-webkit-background-clip:text;color:transparent}
+#messageComposer{display:none;gap:8px;margin-top:9px}
+#messageComposer input{min-width:0;flex:1;padding:10px;border:1px solid #475569;border-radius:9px;background:#0d1117;color:var(--tx);font:inherit}
+#messageComposer button{white-space:nowrap}
+.admin-panel .admin-row.wrap{flex-wrap:wrap}
+@media(min-width:850px){.packs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="authScreen">
+  <div class="auth-card">
+    <h1>🏎️ Carpack Drift</h1>
+    <div class="auth-sub">Melde dich mit deinem Spielernamen und Passwort an. Dein Spielstand wird online gespeichert und ist auf anderen Geräten verfügbar.</div>
+    <div class="auth-tabs"><button id="loginTab" class="active">Anmelden</button><button id="registerTab">Account erstellen</button></div>
+    <label for="authName">Spielername</label><input id="authName" maxlength="20" autocomplete="username" placeholder="Dein Name">
+    <label for="authPassword">Passwort</label><input id="authPassword" type="password" maxlength="80" autocomplete="current-password" placeholder="Dein Passwort">
+    <button id="authSubmit">Anmelden</button>
+    <div id="authMsg"></div>
+  </div>
+</div>
+<div id="menu" style="display:none">
+  <div class="top"><h1>🏎️ Carpack Drift</h1><div class="money" id="mon"></div></div>
+  <div class="account-bar"><span>👤 Angemeldet als <b id="accountName">Spieler</b></span><button id="logoutBtn">Abmelden / wechseln</button></div>
+  <div class="message-panel">
+    <h2>📢 Admin-Nachrichten</h2>
+    <div id="adminMessages"><div style="color:var(--mut);font-size:13px">Noch keine Nachrichten.</div></div>
+    <div id="messageComposer"><input id="adminMessageInput" maxlength="500" placeholder="Nachricht an alle Spieler..."><button id="sendAdminMessage">Senden</button></div>
+  </div>
+  <h2>Kartenpacks</h2>
+  <div class="packs" id="packs"></div>
+  <h2 id="gh">Garage</h2>
+  <div class="garage" id="garage"></div>
+  <div class="admin-panel">
+    <div class="admin-head"><b>🛡️ Admin-Panel</b><button id="adminToggle">🔒 Code eingeben</button></div>
+    <div id="adminLogin" hidden>
+      <p>Gib den Admin-Code ein, um Admin-Power freizuschalten.</p>
+      <div class="admin-row"><input id="adminCode" type="password" inputmode="numeric" autocomplete="off" placeholder="Admin-Code"><button id="adminUnlock">Freischalten</button></div>
+    </div>
+    <div id="adminTools" hidden>
+      <p>✅ Admin-Power aktiv! Das ADMIN CAR ist jetzt in deiner Garage.</p>
+      <p>Geld oder das besondere vierte Admin-Pack an Freunde verschenken.</p>
+      <div class="admin-row"><input id="giftPlayer" type="text" maxlength="24" placeholder="Spielername"><input id="giftAmount" type="number" min="1" max="1000000000" step="1" placeholder="Geldbetrag"></div>
+      <div class="admin-row"><button id="createGift" style="width:100%">💸 Geld-Geschenk-Code erstellen</button></div>
+      <div class="admin-row"><button id="createPackGift" style="width:100%;background:#0f766e">🛡️ Admin-Pack verschenken</button></div>
+      <div id="giftResult" hidden><small id="giftFor">Geschenk-Code zum Teilen:</small><div class="admin-row"><input id="giftCode" type="text" readonly><button id="copyGift">Kopieren</button></div></div>
+    </div>
+  </div>
+  <div class="gift-redeem">
+    <b>🎟️ Geschenk-Code einlösen</b>
+    <p>Geld- oder Admin-Pack-Codes hier mit deinem Account einlösen.</p>
+    <div class="admin-row"><input id="redeemCode" type="text" autocomplete="off" placeholder="Geschenk-Code"><button id="redeemGift">Einlösen</button></div>
+    <div id="giftMsg"></div>
+  </div>
+  <div class="rank-note">🏆 Auf der Startfläche der 3D-Map steht eine Ranglisten-Tafel für Geld und Spielzeit. Die lokale Demo zeigt Accounts aus diesem Browser.</div>
+  <button class="drive" id="go">🚗 Fahren &amp; driften</button>
+  <div id="toast"></div>
+</div>
+<div id="reveal"><div id="rc"></div><button id="ok" style="margin-top:18px;display:none">Super!</button></div>
+<div id="hud">
+  <div class="tl" id="hm"></div><div id="spd"></div>
+  <div class="tr"><button id="back">⬅ Garage</button></div>
+  <div id="pop"></div>
+  <div class="ctl" style="left:12px"><button id="bL">◀</button><button id="bR">▶</button></div>
+  <div class="ctl" style="right:12px"><button id="bH" style="font-size:12px">DRIFT</button><button id="bB">▼</button><button id="bG" style="background:#16a34a99">GAS</button></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const R=[{n:"Gewöhnlich",m:1,col:"#9aa4b2"},{n:"Selten",m:2,col:"#3b82f6"},{n:"Episch",m:4,col:"#a855f7"},{n:"Legendär",m:10,col:"#fbbf24"}];
+const CARS=[
+{n:"Pixel Mini",r:0,c:0x4aa3ff,w:1.7,l:3.4},{n:"City Flitzer",r:0,c:0x8bc34a,w:1.8,l:3.7},{n:"Street Kombi",r:0,c:0xcfd8dc,w:1.9,l:4.2},
+{n:"Turbo Hatch",r:1,c:0xff7043,w:1.8,l:3.8},{n:"Rally Blitz",r:1,c:0x1e88e5,w:1.9,l:4},{n:"Drift Coupé",r:1,c:0xe53935,w:1.9,l:4.2},
+{n:"Nightfire GT",r:2,c:0x7e57c2,w:2,l:4.4},{n:"Apex Racer",r:2,c:0x00e5ff,w:2,l:4.5},
+{n:"Phantom Hyper",r:3,c:0x111111,w:2.1,l:4.7},{n:"Golden Dragon",r:3,c:0xffc107,w:2.1,l:4.8},
+{n:"Admin Vortex",r:3,c:0x8b5cf6,w:2.15,l:4.9,adminPack:true,earnPerSec:2500},
+{n:"Admin Phantom",r:3,c:0x38bdf8,w:2.2,l:5,adminPack:true,earnPerSec:5000},
+{n:"Admin Hyperion",r:3,c:0xff4fd8,w:2.25,l:5.1,adminPack:true,earnPerSec:10000},
+{n:"ADMIN CAR",r:3,c:0x00e5a8,w:2.3,l:5.2,admin:true,earnPerSec:1000000}];
+const ADMIN_PACK={n:"Admin Pack",price:0,odds:[0,0,0,100],col:"#00e5a8",ic:"🛡️"};
+const PACKS={normal:{n:"Normal",price:250,odds:[72,24,4,0],col:"#9aa4b2",ic:"📦"},elite:{n:"Elite",price:2000,odds:[0,55,38,7],col:"#a855f7",ic:"💎"},premium:{n:"Premium",price:8000,odds:[0,10,50,40],col:"#fbbf24",ic:"👑"}};
+let leaderboardTexture=null,leaderboardCanvas=null,leaderboardCtx=null,leaderboardMesh=null,leaderboardRefreshAt=0;
+let renderer,scene,cam,carMesh,run=false,T=null;
+let adminLoginOpen=false;
+const $=id=>document.getElementById(id);
+const fmt=n=>"$"+Math.floor(n).toLocaleString("de-DE");
+const ADMIN_CAR_ID=CARS.findIndex(c=>c.admin);
+const SUPABASE_URL="https://kaqjxhvkdgctuavdrokv.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_-8Q0Ax7o4srWZs4vpQLelQ_f9HlMU5J";
+const supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const ACCOUNTS_KEY="carpack_accounts_v1";
+const emptyProfile=()=>({money:0,cars:[],sel:null,free:false,admin:false,redeemedGiftCodes:[],adminGiftPacks:0,totalPlaySeconds:0});
+let accounts={};let currentUserKey=null;let currentUsername=null;let S=emptyProfile();let authMode="login";let saveTimer=null;let messageChannel=null;
+try{accounts=JSON.parse(localStorage.getItem(ACCOUNTS_KEY)||"{}")||{}}catch(e){accounts={}}
+const legacySave=(()=>{try{return JSON.parse(localStorage.getItem("carpack")||"null")}catch(e){return null}})();
+function normalizeProfile(data){const p=Object.assign(emptyProfile(),data||{});if(!Array.isArray(p.cars))p.cars=[];if(!Array.isArray(p.redeemedGiftCodes))p.redeemedGiftCodes=[];p.adminGiftPacks=Math.max(0,Math.floor(Number(p.adminGiftPacks)||0));p.totalPlaySeconds=Math.max(0,Number(p.totalPlaySeconds)||0);p.money=Math.max(0,Number(p.money)||0);if(p.admin&&!p.cars.includes(ADMIN_CAR_ID))p.cars.push(ADMIN_CAR_ID);return p}
+function persistAccounts(){try{localStorage.setItem(ACCOUNTS_KEY,JSON.stringify(accounts))}catch(e){}}
+function save(){if(!currentUserKey)return;S=normalizeProfile(S);const snapshot=JSON.parse(JSON.stringify(S));accounts[currentUserKey]={name:currentUsername,data:snapshot};persistAccounts();if(saveTimer)clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{const {error}=await supabase.from("player_saves").upsert({user_id:currentUserKey,save_data:snapshot,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(error)console.warn("Online-Spielstand konnte nicht gespeichert werden:",error.message)},500)}
+function toast(t){const el=$("toast");if(el){el.textContent=t;setTimeout(()=>el.textContent="",2400)}}
+function setAuthMode(mode){authMode=mode;$("loginTab").classList.toggle("active",mode==="login");$("registerTab").classList.toggle("active",mode==="register");$("authSubmit").textContent=mode==="login"?"Anmelden":"Account erstellen";$("authPassword").autocomplete=mode==="login"?"current-password":"new-password";$("authMsg").textContent=""}
+function usernameEmail(name){return name.trim().toLowerCase().replace(/\s+/g,"_")+"@accounts.carpackdrift.example.com"}
+function showLogin(message=""){currentUserKey=null;currentUsername=null;S=emptyProfile();$("authScreen").style.display="flex";$("menu").style.display="none";$("authMsg").textContent=message}
+async function startMessageFeed(){
+  if(messageChannel){await supabase.removeChannel(messageChannel);messageChannel=null}
+  const list=$("adminMessages");list.innerHTML="";
+  const {data,error}=await supabase.from("admin_messages").select("id,username,message,created_at").order("created_at",{ascending:false}).limit(25);
+  if(error){list.textContent="Nachrichten konnten nicht geladen werden.";console.warn(error.message)}
+  else if(!data?.length){list.textContent="Noch keine Nachrichten.";list.style.color="var(--mut)"}
+  else data.slice().reverse().forEach(addAdminMessage);
+  messageChannel=supabase.channel("admin-messages-live").on("postgres_changes",{event:"INSERT",schema:"public",table:"admin_messages"},payload=>addAdminMessage(payload.new)).subscribe();
+}
+function addAdminMessage(msg){
+  const list=$("adminMessages");if(!list)return;
+  if(!list.querySelector(".admin-message")&&list.textContent.includes("Noch keine Nachrichten"))list.innerHTML="";
+  const item=document.createElement("div");item.className="admin-message";
+  const head=document.createElement("div");head.innerHTML='<span class="rainbow">ADMIN</span> <span class="rainbow"></span>';
+  head.lastElementChild.textContent=msg.username||"Admin";
+  const body=document.createElement("div");body.textContent=msg.message||"";body.style.marginTop="4px";
+  item.append(head,body);list.appendChild(item);while(list.children.length>25)list.removeChild(list.firstChild);list.scrollTop=list.scrollHeight;
+}
+async function openGameFor(user){
+  currentUserKey=user.id;
+  const fallback=accounts[user.id]?.data||accounts[(user.user_metadata?.username||"").toLowerCase()]?.data||legacySave||emptyProfile();
+  const {data:profile,error:profileError}=await supabase.from("player_profiles").select("username,admin_verified").eq("id",user.id).maybeSingle();
+  if(profileError){showLogin("Profil konnte nicht geladen werden: "+profileError.message);return}
+  currentUsername=profile?.username||user.user_metadata?.username||user.email?.split("@")[0]||"Spieler";
+  const {data:saveRow,error:saveError}=await supabase.from("player_saves").select("save_data").eq("user_id",user.id).maybeSingle();
+  if(saveError){showLogin("Spielstand konnte nicht geladen werden: "+saveError.message);return}
+  S=normalizeProfile(saveRow?.save_data||fallback);
+  S.admin=!!profile?.admin_verified;
+  if(S.admin&&!S.cars.includes(ADMIN_CAR_ID))S.cars.push(ADMIN_CAR_ID);
+  accounts[user.id]={name:currentUsername,data:JSON.parse(JSON.stringify(S))};persistAccounts();
+  $("accountName").textContent=currentUsername;$("authScreen").style.display="none";$("menu").style.display="block";
+  $("messageComposer").style.display=S.admin?"flex":"none";
+  updateAdminUI();render();await startMessageFeed();if(scene)refreshLeaderboardBoard();
+}
+async function submitAuth(){
+  const name=$("authName").value.trim();const password=$("authPassword").value;
+  if(!/^[A-Za-z0-9_ -]{3,20}$/.test(name)){$("authMsg").textContent="Der Name braucht 3–20 Zeichen (Buchstaben, Zahlen, _ oder -).";return}
+  if(password.length<6){$("authMsg").textContent="Dein Passwort muss mindestens 6 Zeichen haben.";return}
+  $("authSubmit").disabled=true;$("authMsg").textContent="Bitte warten...";
+  const email=usernameEmail(name);let result;
+  if(authMode==="register")result=await supabase.auth.signUp({email,password,options:{data:{username:name}}});
+  else result=await supabase.auth.signInWithPassword({email,password});
+  $("authSubmit").disabled=false;
+  if(result.error){$("authMsg").textContent=result.error.message.includes("already registered")?"Dieser Spielername ist schon vergeben.":result.error.message;return}
+  if(!result.data.session){$("authMsg").textContent="Die Registrierung wartet noch auf eine E-Mail-Bestätigung. Bitte schalte in Supabase die E-Mail-Bestätigung aus und versuche es erneut.";return}
+  await openGameFor(result.data.user);
+}
+$("loginTab").onclick=()=>setAuthMode("login");$("registerTab").onclick=()=>setAuthMode("register");$("authSubmit").onclick=submitAuth;$("authPassword").addEventListener("keydown",e=>{if(e.key==="Enter")submitAuth()});$("authName").addEventListener("keydown",e=>{if(e.key==="Enter")$("authPassword").focus()});
+$("logoutBtn").onclick=async()=>{if(run)stopDrive();save();if(messageChannel){await supabase.removeChannel(messageChannel);messageChannel=null}await supabase.auth.signOut();showLogin();$("authName").value="";$("authPassword").value="";setAuthMode("login")};
+async function initializeAuth(){const {data,error}=await supabase.auth.getSession();if(error){showLogin("Verbindung fehlgeschlagen: "+error.message);return}if(data.session)await openGameFor(data.session.user);else showLogin()}
+initializeAuth();
+
+function render(){
+  $("mon").textContent=fmt(S.money);
+  const packKeys=Object.keys(PACKS);
+  let packHtml=packKeys.map(k=>{const p=PACKS[k],free=k==="normal"&&!S.free;
+    return `<div class="pack" style="--c:${p.col}"><b>CARPACK</b><div class="ic">${p.ic}</div><div class="t">${p.n}</div><button onclick="openPack('${k}')" ${(!free&&S.money<p.price)?"disabled":""}>${free?"GRATIS öffnen":"Öffnen "+fmt(p.price)}</button></div>`}).join("");
+  if(S.adminGiftPacks>0){const p=ADMIN_PACK;packHtml+=`<div class="pack" style="--c:${p.col}"><b>ADMIN-GESCHENK</b><div class="ic">${p.ic}</div><div class="t">${p.n}</div><small style="color:var(--mut)">${S.adminGiftPacks} Geschenk(e)</small><button onclick="openPack('adminGift')">Geschenkt öffnen</button></div>`}
+  $("packs").innerHTML=packHtml;
+  $("gh").textContent=`Garage (${S.cars.length} Autos)`;
+  $("garage").innerHTML=S.cars.length?S.cars.map(i=>{const c=CARS[i],r=R[c.r];
+    return `<div class="car ${S.sel===i?"sel":""}" style="--c:${r.col}" onclick="selCar(${i})">${carSVG(c)}<b>${c.n}</b><small style="color:${r.col}">${r.n} · Geld x${r.m}</small></div>`}).join(""):`<div style="color:var(--mut);grid-column:1/3">Noch keine Autos. Öffne dein gratis Carpack!</div>`;
+  $("go").disabled=S.sel==null;
+  if(leaderboardTexture)refreshLeaderboardBoard();
+}
+function selCar(i){S.sel=i;save();render()}
+function openPack(k){
+  let p,free=false,isAdminGift=k==="adminGift";
+  if(isAdminGift){if(S.adminGiftPacks<1)return toast("Du hast kein geschenktes Admin-Pack!");p=ADMIN_PACK;S.adminGiftPacks--;}
+  else{p=PACKS[k];if(!p)return;if(!currentUserKey)return toast("Bitte zuerst anmelden!");free=k==="normal"&&!S.free;if(!free){if(S.money<p.price)return toast("Zu wenig Geld");S.money-=p.price}else S.free=true}
+  let x=Math.random()*100,r=0;for(let i=0;i<4;i++){if(x<p.odds[i]){r=i;break}x-=p.odds[i];if(i===3)r=3}
+  while(!p.odds[r])r++;
+  const pool=isAdminGift?CARS.map((c,i)=>i).filter(i=>CARS[i].adminPack):CARS.map((c,i)=>i).filter(i=>CARS[i].r===r&&!CARS[i].admin&&!CARS[i].adminPack);
+  const id=pool[Math.floor(Math.random()*pool.length)];
+  const dupe=S.cars.includes(id);let bonus=0;
+  if(dupe){bonus=60*R[r].m;S.money+=bonus}else{S.cars.push(id);if(S.sel==null)S.sel=id}
+  save();render();
+  tearReveal(p,id,r,dupe,bonus);
+}
+function carSVG(c){
+  const col="#"+c.c.toString(16).padStart(6,"0");
+  return `<svg viewBox="0 0 200 90" width="100%"><ellipse cx="100" cy="80" rx="82" ry="6" fill="#0007"/>${c.r>=1?`<ellipse cx="100" cy="79" rx="88" ry="8" fill="${R[c.r].col}" opacity=".5"/>`:""}<path d="M14 66 L14 52 Q16 46 30 44 L60 40 Q74 22 98 20 L130 20 Q150 22 160 40 L184 46 Q190 50 190 62 L190 66 Z" fill="${col}" stroke="#0009" stroke-width="2"/><path d="M68 40 Q78 27 98 26 L112 26 L112 40 Z" fill="#9fd4ff" opacity=".85"/><path d="M118 26 L130 26 Q142 28 150 40 L118 40 Z" fill="#9fd4ff" opacity=".85"/>${c.r>=2?`<rect x="8" y="30" width="36" height="5" rx="2" fill="#111"/><rect x="18" y="35" width="4" height="12" fill="#111"/>`:""}<rect x="178" y="50" width="12" height="6" rx="2" fill="#fff9b0"/><rect x="14" y="52" width="8" height="5" rx="2" fill="#ff3b3b"/><circle cx="52" cy="68" r="14" fill="#111"/><circle cx="52" cy="68" r="7" fill="#bbb"/><circle cx="152" cy="68" r="14" fill="#111"/><circle cx="152" cy="68" r="7" fill="#bbb"/></svg>`;
+}
+function tearReveal(p,id,r,dupe,bonus){
+  const rv=$("reveal"),rc=$("rc"),ok=$("ok"),c=CARS[id],rr=R[r];
+  rv.style.display="flex";ok.style.display="none";
+  rc.style.setProperty("--c",p.col);rc.style.setProperty("--rc",rr.col);
+  rc.innerHTML=`<div id="pk"><div id="cdw"><div class="cd"><div class="face back">❓</div><div class="face front" style="background:radial-gradient(circle at 50% 35%,${rr.col}55,#10151d 70%)"><div class="rn" style="color:${rr.col}">${"★".repeat(r+1)} ${rr.n.toUpperCase()}</div>${carSVG(c)}<b style="font-size:18px">${c.n}</b><div style="color:var(--gold);font-size:13px">Drift-Geld x${rr.m}</div><div class="sh"></div></div></div></div><div id="pkBody"><b>CARPACK</b><div class="ic">${p.ic}</div><div class="t">${p.n}</div></div><div id="pkTop"></div><div id="pkLine"></div></div><div id="hint">Zieh mit der Maus über die Packung, um sie aufzureißen ➜</div>`;
+  const pk=$("pk"),tp=$("pkTop"),line=$("pkLine"),hint=$("hint");
+  let drag=false,x0=0,prog=0,done=false;
+  const setP=v=>{prog=Math.max(prog,Math.min(1,v));line.style.width=prog*100+"%";tp.style.transform=`rotate(${-prog*12}deg) translateY(${-prog*8}px)`;pk.style.transform=`translateX(${Math.sin(prog*40)*prog*3}px)`};
+  const burst=col=>{const b=document.createElement("div");b.className="burst";b.style.setProperty("--b",col);pk.appendChild(b);setTimeout(()=>b.remove(),900)};
+  const finish=()=>{if(done)return;done=true;drag=false;line.style.width="100%";tp.classList.add("gone");pk.style.transform="";hint.textContent="";burst(p.col);
+    setTimeout(()=>pk.classList.add("up"),300);
+    setTimeout(()=>pk.classList.add("out"),1100);
+    setTimeout(()=>{pk.classList.add("flip");burst(rr.col)},1800);
+    setTimeout(()=>{hint.innerHTML=dupe?`Duplikat! <span style="color:var(--gold)">+${fmt(bonus)}</span>`:`<span style="color:#4ade80">Neu in der Garage!</span>`;ok.style.display="block"},2800)};
+  pk.onpointerdown=e=>{if(done)return;drag=true;x0=e.clientX;pk.setPointerCapture(e.pointerId);hint.style.opacity=.5};
+  pk.onpointermove=e=>{if(!drag||done)return;const v=(e.clientX-x0)/(pk.offsetWidth*.85);if(v>0)setP(v);if(prog>=1)finish()};
+  pk.onpointerup=pk.onpointercancel=()=>{if(done)return;drag=false;prog=0;setP(0);hint.style.opacity=1};
+}
+$("ok").onclick=()=>{$("reveal").style.display="none";render()};
+
+/* ---------- Admin-Panel + Geschenk-Codes ---------- */
+function updateAdminUI(){
+  $("adminToggle").textContent=S.admin?"✅ Admin aktiv":"🔒 Code eingeben";
+  $("adminLogin").hidden=S.admin||!adminLoginOpen;
+  $("adminTools").hidden=!S.admin;
+}
+$("adminToggle").onclick=()=>{if(S.admin){$("adminTools").hidden=!$("adminTools").hidden;return}adminLoginOpen=!adminLoginOpen;updateAdminUI()};
+$("adminUnlock").onclick=async()=>{
+  const code=$("adminCode").value.trim();$("adminUnlock").disabled=true;
+  const {data,error}=await supabase.rpc("redeem_admin_code",{p_code:code});
+  $("adminUnlock").disabled=false;
+  if(error){toast("Admin-Prüfung fehlgeschlagen. Bitte Datenbank-Einrichtung prüfen.");console.warn(error.message);return}
+  if(data===true){S.admin=true;if(!S.cars.includes(ADMIN_CAR_ID))S.cars.push(ADMIN_CAR_ID);if(S.sel==null)S.sel=ADMIN_CAR_ID;adminLoginOpen=false;save();updateAdminUI();render();$("messageComposer").style.display="flex";toast("Admin-Power freigeschaltet!")}
+  else{toast("Falscher Admin-Code!");$("adminCode").value=""}
+};
+$("adminCode").addEventListener("keydown",e=>{if(e.key==="Enter")$("adminUnlock").click()});
+$("sendAdminMessage").onclick=async()=>{
+  const message=$("adminMessageInput").value.trim();if(!message)return;
+  $("sendAdminMessage").disabled=true;
+  const {error}=await supabase.from("admin_messages").insert({user_id:currentUserKey,username:currentUsername,message});
+  $("sendAdminMessage").disabled=false;
+  if(error){toast("Nachricht konnte nicht gesendet werden.");console.warn(error.message);return}
+  $("adminMessageInput").value="";
+};
+$("adminMessageInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("sendAdminMessage").click()});
+function giftHash(value){let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36).toUpperCase().padStart(7,"0")}
+function showGiftCode(label,code){$("giftCode").value=code;$("giftFor").textContent=label;$("giftResult").hidden=false}
+$("createGift").onclick=()=>{
+  if(!S.admin)return toast("Du brauchst Admin-Power!");
+  const player=$("giftPlayer").value.trim();const amount=Math.floor(Number($("giftAmount").value));
+  if(!player)return toast("Bitte Spielernamen eingeben!");
+  if(!Number.isSafeInteger(amount)||amount<1)return toast("Bitte einen gültigen positiven Geldbetrag eingeben!");
+  if(!Number.isSafeInteger(S.money+amount))return toast("Der Betrag würde das technisch mögliche Geldlimit überschreiten!");
+  const amountPart=amount.toString(36).toUpperCase();const nonce=(Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4)).toUpperCase();
+  const signature=giftHash(`carpack-drift|money|${amountPart}|${nonce}|131543`);
+  showGiftCode(`Geld-Geschenk für ${player}:`,`CD-${amountPart}-${nonce}-${signature}`);
+};
+$("createPackGift").onclick=()=>{
+  if(!S.admin)return toast("Du brauchst Admin-Power!");
+  const player=$("giftPlayer").value.trim();if(!player)return toast("Bitte zuerst den Spielernamen eingeben!");
+  const nonce=(Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-5)).toUpperCase();
+  const signature=giftHash(`carpack-drift|adminpack|${nonce}|131543`);
+  showGiftCode(`Ein Admin-Pack für ${player}:`,`CP-PACK-${nonce}-${signature}`);
+};
+$("copyGift").onclick=async()=>{
+  const code=$("giftCode").value;if(!code)return;
+  try{await navigator.clipboard.writeText(code);toast("Geschenk-Code kopiert!")}
+  catch(e){$("giftCode").focus();$("giftCode").select();toast("Code markieren und kopieren.")}
+};
+$("redeemGift").onclick=()=>{
+  const code=$("redeemCode").value.trim().toUpperCase();
+  if(code.startsWith("CP-PACK-")){
+    const m=code.match(/^CP-PACK-([0-9A-Z]+)-([0-9A-Z]{7})$/);
+    if(!m){$("giftMsg").textContent="Ungültiger Admin-Pack-Code.";return}
+    const expected=giftHash(`carpack-drift|adminpack|${m[1]}|131543`);
+    if(m[2]!==expected){$("giftMsg").textContent="Dieser Admin-Pack-Code ist nicht gültig.";return}
+    if(S.redeemedGiftCodes.includes(code)){$("giftMsg").textContent="Dieser Code wurde auf diesem Account schon eingelöst.";return}
+    S.adminGiftPacks++;S.redeemedGiftCodes.push(code);save();render();
+    $("giftMsg").textContent="🛡️ Du hast ein geschenktes Admin-Pack erhalten!";$("redeemCode").value="";return;
+  }
+  const match=code.match(/^CD-([0-9A-Z]+)-([0-9A-Z]+)-([0-9A-Z]{7})$/);
+  if(!match){$("giftMsg").textContent="Ungültiger Geschenk-Code.";return}
+  const amount=parseInt(match[1],36);const expected=giftHash(`carpack-drift|money|${match[1]}|${match[2]}|131543`);
+  if(!Number.isSafeInteger(amount)||amount<1||match[3]!==expected){$("giftMsg").textContent="Dieser Geschenk-Code ist nicht gültig.";return}
+  if(!Number.isSafeInteger(S.money+amount)){$("giftMsg").textContent="Das Geld würde das technisch mögliche Limit überschreiten.";return}
+  if(S.redeemedGiftCodes.includes(code)){$("giftMsg").textContent="Dieser Code wurde auf diesem Account schon eingelöst.";return}
+  S.money+=amount;S.redeemedGiftCodes.push(code);save();render();
+  $("giftMsg").textContent=`🎉 ${fmt(amount)} wurden deinem Account gutgeschrieben!`;$("redeemCode").value="";
+};
+updateAdminUI();
+/* ---------- 3D ---------- */
+const K={l:0,r:0,g:0,b:0,h:0};
+const st={x:0,z:0,h:0,vx:0,vz:0,chain:0,earn:0,pend:0,saveT:0,last:0};
+function buildCar(c){
+  const g=new THREE.Group(),M=(col,e)=>new THREE.MeshLambertMaterial({color:col,emissive:e||0});
+  const b=new THREE.Mesh(new THREE.BoxGeometry(c.w,.6,c.l),M(c.c));b.position.y=.55;g.add(b);
+  const cab=new THREE.Mesh(new THREE.BoxGeometry(c.w*.8,.5,c.l*.45),M(0x222a35));cab.position.set(0,1.05,-.2);g.add(cab);
+  for(const sx of[-1,1])for(const sz of[-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.3,12),M(0x111111));w.rotation.z=Math.PI/2;w.position.set(sx*c.w/2,.38,sz*c.l*.32);g.add(w)}
+  if(c.r>=2){const wg=new THREE.Mesh(new THREE.BoxGeometry(c.w,.08,.5),M(0x111111));wg.position.set(0,1.3,-c.l/2+.2);g.add(wg);
+    for(const sx of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.08,.3,.1),M(0x111111));p.position.set(sx*c.w*.35,1.15,-c.l/2+.2);g.add(p)}}
+  if(c.r>=1){const gl=new THREE.Mesh(new THREE.BoxGeometry(c.w*.9,.05,c.l*.9),M(0,[0,0x3b82f6,0xa855f7,0xfbbf24][c.r]));gl.position.y=.12;g.add(gl)}
+  return g;
+}
+function formatTime(seconds){seconds=Math.floor(seconds||0);const h=Math.floor(seconds/3600),m=Math.floor((seconds%3600)/60);return h+"h "+m+"m"}
+function getRankedAccounts(sortKey){
+  const all=Object.values(accounts).map(a=>({name:a.name,money:Number(a.data?.money)||0,play:Number(a.data?.totalPlaySeconds)||0}));
+  if(currentUserKey&&accounts[currentUserKey]){const ix=all.findIndex(a=>a.name===accounts[currentUserKey].name);if(ix>=0){all[ix].money=S.money;all[ix].play=S.totalPlaySeconds}}
+  return all.sort((a,b)=>b[sortKey]-a[sortKey]).slice(0,5);
+}
+function drawLeaderboardBoard(){
+  if(!leaderboardCtx)return;
+  const ctx=leaderboardCtx,w=leaderboardCanvas.width,h=leaderboardCanvas.height;
+  ctx.clearRect(0,0,w,h);ctx.fillStyle="#101827";ctx.fillRect(0,0,w,h);
+  ctx.fillStyle="#1d2b40";ctx.fillRect(18,18,w-36,96);
+  ctx.fillStyle="#fbbf24";ctx.font="bold 58px Arial";ctx.textAlign="center";ctx.fillText("🏆 CARPACK DRIFT",w/2,83);
+  ctx.fillStyle="#94a3b8";ctx.font="26px Arial";ctx.fillText("RANGLISTE  ·  SPIELER AUF DIESEM GERÄT",w/2,145);
+  const left=36,right=w/2+18,colW=w/2-54,top=190;
+  function column(x,title,key){
+    ctx.fillStyle="#25364d";ctx.fillRect(x,top,colW,62);ctx.fillStyle=key==="money"?"#fbbf24":"#67e8f9";ctx.font="bold 30px Arial";ctx.textAlign="left";ctx.fillText(title,x+18,top+41);
+    const rows=getRankedAccounts(key);
+    for(let i=0;i<5;i++){
+      const y=top+78+i*82;ctx.fillStyle=i%2?"#162233":"#1b2a3e";ctx.fillRect(x,y,colW,68);
+      const entry=rows[i];ctx.fillStyle=i===0?"#fbbf24":"#e5edf7";ctx.font="bold 29px Arial";ctx.fillText((i+1)+".",x+18,y+44);
+      ctx.fillStyle="#e5edf7";ctx.font="bold 26px Arial";let nm=entry?entry.name:"Noch frei";if(nm.length>14)nm=nm.slice(0,13)+"…";ctx.fillText(nm,x+78,y+42);
+      ctx.fillStyle="#94a3b8";ctx.font="24px Arial";const val=entry?(key==="money"?fmt(entry.money):formatTime(entry.play)):"–";ctx.textAlign="right";ctx.fillText(val,x+colW-16,y+42);ctx.textAlign="left";
+    }
+  }
+  column(left,"💰 MEISTES GELD","money");column(right,"⏱ MEISTE SPIELZEIT","play");
+  ctx.fillStyle="#64748b";ctx.font="20px Arial";ctx.textAlign="center";ctx.fillText("Die Online-Spielstände werden in deinem Account gespeichert.",w/2,h-24);
+  leaderboardTexture.needsUpdate=true;
+}
+function refreshLeaderboardBoard(){if(leaderboardCtx)drawLeaderboardBoard()}
+function createLeaderboardBoard(){
+  leaderboardCanvas=document.createElement("canvas");leaderboardCanvas.width=1400;leaderboardCanvas.height=780;leaderboardCtx=leaderboardCanvas.getContext("2d");
+  leaderboardTexture=new THREE.CanvasTexture(leaderboardCanvas);leaderboardTexture.encoding=THREE.sRGBEncoding;
+  const frame=new THREE.Mesh(new THREE.BoxGeometry(20,.5,.7),new THREE.MeshLambertMaterial({color:0xfbbf24}));frame.position.set(0,9.15,28);scene.add(frame);
+  const panel=new THREE.Mesh(new THREE.PlaneGeometry(20,11),new THREE.MeshBasicMaterial({map:leaderboardTexture,side:THREE.DoubleSide}));panel.position.set(0,4.8,28);panel.rotation.y=Math.PI;scene.add(panel);leaderboardMesh=panel;
+  for(const x of [-9.3,9.3]){const post=new THREE.Mesh(new THREE.BoxGeometry(.45,9,.45),new THREE.MeshLambertMaterial({color:0x64748b}));post.position.set(x,4.5,28);scene.add(post)}
+  const base=new THREE.Mesh(new THREE.BoxGeometry(20.5,.35,1.2),new THREE.MeshLambertMaterial({color:0x64748b}));base.position.set(0,.18,28);scene.add(base);
+  drawLeaderboardBoard();
+}
+
+function init3d(){
+  renderer=new THREE.WebGLRenderer({canvas:$("cv"),antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1220);scene.fog=new THREE.Fog(0x0b1220,60,300);
+  cam=new THREE.PerspectiveCamera(65,1,.1,600);
+  scene.add(new THREE.HemisphereLight(0xaaccff,0x223344,.9));
+  const d=new THREE.DirectionalLight(0xffffff,.7);d.position.set(30,60,20);scene.add(d);
+  const gr=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshLambertMaterial({color:0x2a2f38}));gr.rotation.x=-Math.PI/2;scene.add(gr);
+  const grid=new THREE.GridHelper(2000,200,0x556070,0x3a424e);grid.position.y=.02;scene.add(grid);
+  for(let i=0;i<70;i++){const a=Math.random()*6.28,r=60+Math.random()*700,h=8+Math.random()*50;
+    const m=new THREE.Mesh(new THREE.BoxGeometry(14+Math.random()*20,h,14+Math.random()*20),new THREE.MeshLambertMaterial({color:new THREE.Color().setHSL(.6,.25,.15+Math.random()*.15)}));
+    m.position.set(Math.cos(a)*r,h/2,Math.sin(a)*r);scene.add(m)}
+  for(let i=0;i<60;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.5,1.2,8),new THREE.MeshLambertMaterial({color:0xff6d00}));c.position.set((Math.random()-.5)*160,.6,(Math.random()-.5)*160);scene.add(c)}
+  createLeaderboardBoard();
+  const rs=()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
+  addEventListener("resize",rs);rs();
+}
+function startDrive(){
+  if(S.sel==null)return;
+  if(!renderer)init3d();
+  if(carMesh)scene.remove(carMesh);
+  T=CARS[S.sel];carMesh=buildCar(T);scene.add(carMesh);
+  Object.assign(st,{x:0,z:0,h:0,vx:0,vz:0,chain:0,pend:0,saveT:0,last:performance.now()});
+  $("menu").style.display="none";$("hud").style.display="block";run=true;requestAnimationFrame(loop);
+}
+function stopDrive(){run=false;S.money+=st.pend;st.pend=0;save();if(leaderboardCtx)drawLeaderboardBoard();$("hud").style.display="none";$("menu").style.display="block";render()}
+$("go").onclick=startDrive;$("back").onclick=stopDrive;
+
+function loop(now){
+  if(!run)return;
+  const dt=Math.min((now-st.last)/1000,.05);st.last=now;
+  const r=T.r,ACC=18+4*r,TOP=30+6*r,m=R[r].m;
+  S.totalPlaySeconds=(S.totalPlaySeconds||0)+dt;
+  if(T.admin||T.adminPack){S.money+=(Number(T.earnPerSec)||0)*dt}
+  st.saveT+=dt;if(st.saveT>=2){save();if(leaderboardCtx)drawLeaderboardBoard();st.saveT=0}
+  let h=st.h;const thr=K.g-K.b*.6,str=K.r-K.l;
+  let fx=Math.sin(h),fz=Math.cos(h),lx=Math.cos(h),lz=-Math.sin(h);
+  let vf=st.vx*fx+st.vz*fz,vl=st.vx*lx+st.vz*lz;
+  const sp0=Math.hypot(st.vx,st.vz);
+  h-=str*2.3*dt*Math.min(sp0/6,1)*(vf<-1?-1:1);
+  fx=Math.sin(h);fz=Math.cos(h);lx=Math.cos(h);lz=-Math.sin(h);
+  vf=st.vx*fx+st.vz*fz;vl=st.vx*lx+st.vz*lz;
+  if(thr>0)vf+=thr*ACC*dt*(1-Math.max(vf,0)/TOP);
+  else if(thr<0)vf+=(vf>0?thr*ACC*1.6:thr*ACC*.5)*dt;
+  else vf*=1-.7*dt;
+  if(K.h)vf*=1-.5*dt;
+  vl*=Math.exp(-(K.h?.55:2.2)*dt);
+  st.vx=fx*vf+lx*vl;st.vz=fz*vf+lz*vl;st.h=h;
+  st.x+=st.vx*dt;st.z+=st.vz*dt;
+  if(Math.abs(st.x)>950){st.x=Math.sign(st.x)*950;st.vx*=-.4}
+  if(Math.abs(st.z)>950){st.z=Math.sign(st.z)*950;st.vz*=-.4}
+  const sp=Math.hypot(st.vx,st.vz),al=Math.abs(vl);
+  const drifting=sp>8&&al>3;
+  const pop=$("pop");
+  if(drifting){st.chain+=dt;const combo=1+Math.min(4,Math.floor(st.chain/2));
+    const rate=al*2*m*combo;st.pend+=rate*dt;
+    pop.style.color=R[r].col;pop.textContent=`DRIFT x${combo}  +${fmt(rate)}/s`;
+    st.rem=0}
+  else{st.rem=(st.rem||0)+dt;if(st.rem>.6&&st.chain>0){st.chain=0;S.money+=st.pend;if(st.pend>1)pop.textContent=`+${fmt(st.pend)} kassiert!`;st.pend=0;save()}
+    if(st.rem>2)pop.textContent=""}
+  if(st.pend>0&&drifting)S.money+=0;
+  const tot=S.money+st.pend;
+  $("hm").textContent=fmt(tot);$("spd").textContent=Math.round(sp*3.6)+" km/h · "+T.n+(T.admin?" · +1.000.000 $/s":(T.adminPack?" · +"+fmt(T.earnPerSec)+"/s":" (x"+m+")"));
+  carMesh.position.set(st.x,0,st.z);carMesh.rotation.y=h;carMesh.rotation.z=-vl*.01;
+  const tx=st.x-fx*9,tz=st.z-fz*9;
+  cam.position.x+=(tx-cam.position.x)*.12;cam.position.z+=(tz-cam.position.z)*.12;cam.position.y=4.6;
+  cam.lookAt(st.x+fx*3,1,st.z+fz*3);
+  renderer.render(scene,cam);
+  requestAnimationFrame(loop);
+}
+/* controls */
+const keymap={ArrowLeft:"l",KeyA:"l",ArrowRight:"r",KeyD:"r",ArrowUp:"g",KeyW:"g",ArrowDown:"b",KeyS:"b",Space:"h"};
+addEventListener("keydown",e=>{const k=keymap[e.code];if(k){K[k]=1;e.preventDefault()}});
+addEventListener("keyup",e=>{const k=keymap[e.code];if(k)K[k]=0});
+[["bL","l"],["bR","r"],["bG","g"],["bB","b"],["bH","h"]].forEach(([id,k])=>{
+  const b=$(id);const on=e=>{e.preventDefault();K[k]=1},off=e=>{e.preventDefault();K[k]=0};
+  b.addEventListener("pointerdown",on);b.addEventListener("pointerup",off);b.addEventListener("pointercancel",off);b.addEventListener("pointerleave",off);
+});
+render();
+</script>
+</body>
+</html>
